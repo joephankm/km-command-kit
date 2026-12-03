@@ -51,13 +51,13 @@ Work moves through a series of lifecycle stages as the project progresses.
 
 ### Stages
 
-| Stage             | Emoji | Description                                                   |
-| ----------------- | ----- |---------------------------------------------------------------|
-| **Brainstorming** | 🧠    | Ideas being explored and considered.                          |
-| **Planned**       | 🎯    | Selected for future implementation.                           |
-| **In Progress**   | 🧰    | Currently being worked on.                                    |
-| **Implemented**   | 🚀    | Implementation is complete; further refinement may be needed. |
-| **Completed**     | ✅    | Work is finished and considered complete.                     |
+| Stage                | Description                                                   |
+|----------------------|---------------------------------------------------------------|
+| **🧠 Brainstorming** | Ideas being explored and considered.                          |
+| **🎯 Planned**       | Selected for future implementation.                           |
+| **🧰 In Progress**   | Currently being worked on.                                    |
+| **🚀 Implemented**   | Implementation is complete; further refinement may be needed. |
+| **✅ Completed**     | Work is finished and considered complete.                     |
 
 The typical progression is:
 
@@ -78,15 +78,15 @@ The typical progression is:
 
 ### Statuses
 
-| Status             | Emoji | Stage         | Meaning                                                                                   |
-|--------------------|-------| ------------- | ----------------------------------------------------------------------------------------- |
-| **Idea**           | 🔶    | Brainstorming | An idea that has not yet been confirmed.                                                  |
-| **Confirmed**      | 🔷    | Brainstorming | An idea confirmed for further development.                                                |
-| **Ready**          | 🟡    | Planned       | Planned and ready to start.                                                               |
-| **Started**        | 🔵    | In Progress   | Work has started but is not yet ready to use.                                             |
-| **Usable**         | 🟢    | In Progress   | Ready to use, but still missing planned features.                                         |
-| **Blocked**        | 🔴    | In Progress   | Work cannot continue for now due to a blocking issue.                                     |
-| **Implemented**    | 🟦    | Implemented   | All features are complete and ready to use, but testing or minor fixes are still ongoing. |
-| **Completed**      | 🟩    | Completed     | Fully complete and no further work is currently expected.                                 |
-| **Deprecated**     | 🟥    | Completed     | No longer suitable for use and should not be used.                                        |
-| **Improvable**     | 🟪    | Completed     | Complete and ready to use, with improvements identified for later.                        |
+| Status             | Stage         | Meaning                                                                                   |
+|--------------------|---------------|-------------------------------------------------------------------------------------------|
+| **🔶 Idea**        | Brainstorming | An idea that has not yet been confirmed.                                                  |
+| **🔷 Confirmed**   | Brainstorming | An idea confirmed for further development.                                                |
+| **🟡 Ready**       | Planned       | Planned and ready to start.                                                               |
+| **🔵 Started**     | In Progress   | Work has started but is not yet ready to use.                                             |
+| **🟢 Usable**      | In Progress   | Ready to use, but still missing planned features.                                         |
+| **🔴 Blocked**     | In Progress   | Work cannot continue for now due to a blocking issue.                                     |
+| **🟦 Implemented** | Implemented   | All features are complete and ready to use, but testing or minor fixes are still ongoing. |
+| **🟩 Completed**   | Completed     | Fully complete and no further work is currently expected.                                 |
+| **🟥 Deprecated**  | Completed     | No longer suitable for use and should not be used.                                        |
+| **🟪 Improvable**  | Completed     | Complete and ready to use, with improvements identified for later.                        |
