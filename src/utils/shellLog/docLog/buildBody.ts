@@ -7,13 +7,13 @@ import type { DocLogFuncs } from './docLog';
  */
 export default (
   { width, spacing }: DocLogSettings,
-  { styleFuncOf, defaultAlign, startLines, endPrintLines }: DocLogFuncs
+  { getStyleFunc, defaultAlign, startLines, endPrintLines }: DocLogFuncs
 ) => {
   /**
    * Print formatted body text.
    */
-  return (text: string, { indent, align, style, spaceBefore, spaceAfter }: BodyOptions = {}) => {
-    const bodyStyleFunc = styleFuncOf(style ?? 'default');
+  return (text: string, { indent, align, style, palette, spaceBefore, spaceAfter }: BodyOptions = {}) => {
+    const bodyStyleFunc = getStyleFunc(style, palette);
     const lines = startLines(spaceBefore);
 
     // Apply the configured spacing between paragraphs.

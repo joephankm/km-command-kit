@@ -56,6 +56,10 @@ export type MarkupOptions<AsArray extends boolean = false> = {
    */
   lineSuffix?: string;
   /**
+   * Style of the content, apart from the indents, prefixes, and suffixes.
+   */
+  style?: ShellStyleFunc;
+  /**
    * Marker used for list items.
    *
    * @default '•' (Bulleted List) or '.' (Numbered List)
@@ -128,6 +132,7 @@ export type MakeListOptions<AsArray extends boolean = false> = Pick<
   | 'numberWidth'
   | 'align'
   | 'rightIndent'
+  | 'style'
   | 'spaceBefore'
   | 'spaceAfter'
   | 'asArray'
@@ -144,6 +149,7 @@ export type MakeBlockOptions<AsArray extends boolean = false> = Pick<
   | 'rightIndent'
   | 'linePrefix'
   | 'lineSuffix'
+  | 'style'
   | 'spaceBefore'
   | 'spaceAfter'
   | 'spaceBetween'

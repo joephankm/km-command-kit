@@ -2,8 +2,7 @@ import { NUMBER_STYLES } from '../../common/numberStyles';
 import { stripStyles } from '../../common/styleExcapeUtils';
 import { wrapText } from '../../common/textUtils';
 import type { MakeListOptions, TextLines } from '../../types/markupTypes';
-import { genLineWrapper } from './block';
-import { genLineCollector } from './blank';
+import { genLineBag, genLineWrapper } from '../helpers/lineHelpers';
 
 /**
  * Options for list prefixes: the marker, and how the items are numbered.
@@ -82,7 +81,7 @@ export const makeList = <AsArray extends boolean = false>(
   const { contentPrefix, firstContentPrefix } = getListPrefixes(items.length, options);
 
   const wrapper = genLineWrapper({ ...options, contentPrefix, firstContentPrefix });
-  const lines = genLineCollector(options);
+  const lineBag = genLineBag(options);
 
   // The first-line prefix is as wide as the line prefix, so every line of an item wraps within the
   // same width.
@@ -93,7 +92,7 @@ export const makeList = <AsArray extends boolean = false>(
     const item = items[index]!;
 
     if (options.width) {
-      lines.push(
+      lineBag.push(
         wrapText(item, {
           width: contentWidth,
           align: options.align,
@@ -101,9 +100,9 @@ export const makeList = <AsArray extends boolean = false>(
         })
       );
     } else {
-      lines.push(wrapper.firstLine(item, index));
+      lineBag.push(wrapper.firstLine(item, index));
     }
   }
 
-  return lines.result();
+  return lineBag.getAll();
 };

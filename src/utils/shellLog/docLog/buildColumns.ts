@@ -2,25 +2,28 @@ import { markup } from '../../shellStyle';
 import type { ValueOrIndexed } from '../../shellStyle/types/commonTypes';
 import type { ColumnContent } from '../../shellStyle/types/markupTypes';
 import type { ShellStyleFunc } from '../../shellStyle/types/styleTypes';
-import type { ColumnsOptions, DocLogSettings, DocLogStyle } from '../types/docLogTypes';
+import type { ColumnsOptions, DocLogSettings, DocLogStyle, PaletteName } from '../types/docLogTypes';
 import type { DocLogFuncs } from './docLog';
 
 /**
  * Create the columns-printing method for a document log.
  */
-export default ({ width, columnGap }: DocLogSettings, { styleFuncOf, startLines, endPrintLines }: DocLogFuncs) => {
+export default ({ width, columnGap }: DocLogSettings, { getStyleFunc, startLines, endPrintLines }: DocLogFuncs) => {
   /**
    * Resolve the style function of every column, or of each column by its position, filling the
    * columns without a style of their own with the default style.
    */
   const columnStyle = (
     contents: ColumnContent[] | ColumnContent[][],
-    style: ValueOrIndexed<DocLogStyle | undefined>
+    style: ValueOrIndexed<DocLogStyle | undefined>,
+    palette?: PaletteName
   ): ValueOrIndexed<ShellStyleFunc> | undefined => {
-    const defaultStyle = styleFuncOf('default');
-    if (!style) return defaultStyle;
+    // A palette's style, or the default style when none is given, applies to every column alike.
+    if (palette || !style) return getStyleFunc(undefined, palette);
 
-    if (typeof style === 'string' || Array.isArray(style)) return styleFuncOf(style as DocLogStyle);
+    if (typeof style === 'string' || Array.isArray(style)) return getStyleFunc(style as DocLogStyle);
+
+    const defaultStyle = getStyleFunc();
 
     const columnCount = Array.isArray(contents[0])
       ? Math.max(0, ...(contents as ColumnContent[][]).map(row => row.length))
@@ -29,7 +32,7 @@ export default ({ width, columnGap }: DocLogSettings, { styleFuncOf, startLines,
 
     for (let index = 0; index < columnCount; index++) {
       if (style[index]) {
-        styleFuncMap[index] = styleFuncOf(style[index]!)!;
+        styleFuncMap[index] = getStyleFunc(style[index])!;
       } else if (defaultStyle) {
         styleFuncMap[index] = defaultStyle;
       }
@@ -43,7 +46,7 @@ export default ({ width, columnGap }: DocLogSettings, { styleFuncOf, startLines,
    */
   return (
     contents: ColumnContent[] | ColumnContent[][],
-    { width: columnWidth, indent, align, gap, ellipsis, style, spaceBefore, spaceAfter }: ColumnsOptions = {}
+    { width: columnWidth, indent, align, gap, ellipsis, style, palette, spaceBefore, spaceAfter }: ColumnsOptions = {}
   ) => {
     const lines = startLines(spaceBefore);
 
@@ -54,7 +57,7 @@ export default ({ width, columnGap }: DocLogSettings, { styleFuncOf, startLines,
       align,
       gap: gap ?? columnGap,
       ellipsis,
-      style: columnStyle(contents, style),
+      style: columnStyle(contents, style, palette),
     });
     lines.push(columnsBlock);
 

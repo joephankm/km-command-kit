@@ -2,8 +2,7 @@ import type { ValueOrIndexed } from '../../types/commonTypes';
 import type { ColumnContent, MakeColumnsOptions, TextLines } from '../../types/markupTypes';
 import { alignText, wrapText, truncateText } from '../../common/textUtils';
 import { stripStyles } from '../../common/styleExcapeUtils';
-import { genLineCollector } from './blank';
-import { genLineWrapper } from './block';
+import { genLineBag, genLineWrapper } from '../helpers/lineHelpers';
 
 /**
  * The values of a column: each one as its mapper returns it, or as given when it has no mapper.
@@ -61,7 +60,7 @@ const normalizeColumns = <
  *
  * @example `[['-o', 'output'], ['--verbose', 'more detail']]`, `20` => `{ 0: 9, 1: 10 }`
  */
-export const calcColumnWidths = (
+const calcColumnWidths = (
   contents: ColumnContent[][],
   { width, gap = 1 }: Pick<MakeColumnsOptions, 'gap' | 'width'>
 ) => {
@@ -180,7 +179,7 @@ export const makeColumns = <AsArray extends boolean = false>(
     mappers: { gap: (size: number) => ' '.repeat(size) },
   });
 
-  const lines = genLineCollector(restOptions, wrapper.line);
+  const lineBag = genLineBag(restOptions, wrapper.line);
 
   const contentRows = processContents(inputRows, {
     columns,
@@ -199,8 +198,8 @@ export const makeColumns = <AsArray extends boolean = false>(
       return index < rowContents.length - 1 ? content + (column?.gap ?? ' ') : content;
     });
 
-    lines.push(contentLines.join(''));
+    lineBag.push(contentLines.join(''));
   }
 
-  return lines.result();
+  return lineBag.getAll();
 };

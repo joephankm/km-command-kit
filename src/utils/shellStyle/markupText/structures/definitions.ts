@@ -8,9 +8,9 @@ import type {
 import type { ShellStyleFunc } from '../../types/styleTypes';
 import { makeColumns } from './columns';
 import { getListPrefixes } from './list';
-import { genLineCollector, makeBlank } from './blank';
+import { makeBlank } from './blank';
+import { genLineBag, genLineWrapper, LineWrapper } from '../helpers/lineHelpers';
 import { wrapText } from '../../common/textUtils';
-import { genLineWrapper, LineWrapper } from './block';
 
 /**
  * Set text in a style function, leaving it as it is when there is no style or no text.
@@ -18,11 +18,12 @@ import { genLineWrapper, LineWrapper } from './block';
 const applyStyle = (text: string, styleFunc: ShellStyleFunc | undefined): string =>
   text && styleFunc ? styleFunc(text) : text;
 
-const lineCollector = <AsArray extends boolean = false>(
+const genDefinitionLineBag = <AsArray extends boolean = false>(
   items: DefinitionItem[],
-  options: MakeDefinitionsOptions<AsArray>
+  options: Omit<MakeDefinitionsOptions<AsArray>, 'style'>,
+  style: ShellStyleFunc | undefined
 ) => {
-  const lines = genLineCollector(options);
+  const lineBag = genLineBag(options);
 
   const genMarkerPrefixes = (count: number, marker: DefinitionMarker) =>
     getListPrefixes(
@@ -56,27 +57,27 @@ const lineCollector = <AsArray extends boolean = false>(
       const wrapper = isContentLevel && contentLineWrapper ? contentLineWrapper : lineWrapper;
 
       if (options.width) {
-        lines.push(
+        lineBag.push(
           wrapText(line, {
             width: options.width - wrapper.width(),
             align: options.align,
             formatLine: (text, lineIndex) => {
-              if (isContentLevel) text = applyStyle(text, options.style);
+              if (isContentLevel) text = applyStyle(text, style);
               return lineIndex === 0 ? wrapper.firstLine(text, index) : wrapper.line(text);
             },
           })
         );
       } else {
-        lines.push(wrapper.firstLine(isContentLevel ? applyStyle(line, options.style) : line, index));
+        lineBag.push(wrapper.firstLine(isContentLevel ? applyStyle(line, style) : line, index));
       }
     },
     pushBlank: (count: number) => {
       if (!blankMap[count]) blankMap[count] = makeBlank(count, { asArray: true });
-      lines.push(blankMap[count]);
+      lineBag.push(blankMap[count]);
     },
-    push: lines.push,
+    push: lineBag.push,
     wrapperWidth: lineWrapper.width,
-    result: lines.result,
+    getAll: lineBag.getAll,
   };
 };
 
@@ -88,12 +89,11 @@ const lineCollector = <AsArray extends boolean = false>(
  */
 export const makeDefinitions = <AsArray extends boolean = false>(
   items: DefinitionItem[],
-  options: MakeDefinitionsOptions<AsArray> = {}
+  { style, ...options }: MakeDefinitionsOptions<AsArray> = {}
 ): TextLines<AsArray> => {
   options.layout ??= 'stacked';
 
-  const lines = lineCollector(items, options);
-  const { style } = options;
+  const lineBag = genDefinitionLineBag(items, options, style);
 
   switch (options.layout) {
     // Each label sits in a column, with its content beside it.
@@ -117,7 +117,7 @@ export const makeDefinitions = <AsArray extends boolean = false>(
 
       // The label column takes its own width and alignment, the separator sits right beside it, and
       // the content column shows as it is.
-      lines.push(
+      lineBag.push(
         makeColumns(rows, {
           width: labelWidth ? { 0: labelWidth } : undefined,
           align: labelAlign ? { 0: labelAlign } : undefined,
@@ -140,7 +140,7 @@ export const makeDefinitions = <AsArray extends boolean = false>(
         const { label, content } = items[itemIndex]!;
         const text = typeof content === 'string' ? content : content.join(' ');
 
-        lines.pushLine(applyStyle(label, labelStyle ?? style) + applyStyle(joiner + text, style), itemIndex);
+        lineBag.pushLine(applyStyle(label, labelStyle ?? style) + applyStyle(joiner + text, style), itemIndex);
       }
       break;
     }
@@ -152,22 +152,22 @@ export const makeDefinitions = <AsArray extends boolean = false>(
       for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
         const { label, content } = items[itemIndex]!;
 
-        if (itemSpacing && itemIndex > 0) lines.pushBlank(itemSpacing);
+        if (itemSpacing && itemIndex > 0) lineBag.pushBlank(itemSpacing);
 
-        lines.pushLine(applyStyle(label, labelStyle ?? style) + applyStyle(labelSuffix, style), itemIndex);
+        lineBag.pushLine(applyStyle(label, labelStyle ?? style) + applyStyle(labelSuffix, style), itemIndex);
 
         if (typeof content === 'string') {
-          lines.pushLine(content, 0, true);
+          lineBag.pushLine(content, 0, true);
         } else {
           for (let index = 0; index < content.length; index++) {
-            if (contentSpacing && index > 0) lines.pushBlank(contentSpacing);
+            if (contentSpacing && index > 0) lineBag.pushBlank(contentSpacing);
 
-            lines.pushLine(content[index]!, index, true);
+            lineBag.pushLine(content[index]!, index, true);
           }
         }
       }
     }
   }
 
-  return lines.result();
+  return lineBag.getAll();
 };

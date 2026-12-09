@@ -6,7 +6,10 @@ import type { DocLogFuncs } from './docLog';
 /**
  * The layout of a definition list, with the options of each layout, as a call gives them.
  */
-type LayoutOptions = Pick<DefinitionsOptions, 'layout' | 'alignedOptions' | 'stackedOptions' | 'inlineOptions'>;
+type LayoutOptions = Pick<
+  DefinitionsOptions,
+  'layout' | 'alignedOptions' | 'stackedOptions' | 'inlineOptions' | 'palette'
+>;
 
 /**
  * The layout of a definition list, with the options of that layout, as `makeDefinitions` takes
@@ -22,18 +25,18 @@ type MarkupLayoutOptions = Pick<
  */
 export default (
   { width, definitionLayouts }: DocLogSettings,
-  { styleFuncOf, defaultAlign, startLines, endPrintLines }: DocLogFuncs
+  { getStyleFunc, defaultAlign, startLines, endPrintLines }: DocLogFuncs
 ) => {
   // Each layout's configured options, its label style created once as a style function.
   const layouts = {
     stacked: definitionLayouts.stacked?.labelStyle
-      ? { ...definitionLayouts.stacked, labelStyle: styleFuncOf(definitionLayouts.stacked.labelStyle) }
+      ? { ...definitionLayouts.stacked, labelStyle: getStyleFunc(definitionLayouts.stacked.labelStyle) }
       : definitionLayouts.stacked,
     aligned: definitionLayouts.aligned?.labelStyle
-      ? { ...definitionLayouts.aligned, labelStyle: styleFuncOf(definitionLayouts.aligned.labelStyle) }
+      ? { ...definitionLayouts.aligned, labelStyle: getStyleFunc(definitionLayouts.aligned.labelStyle) }
       : definitionLayouts.aligned,
     inline: definitionLayouts.inline?.labelStyle
-      ? { ...definitionLayouts.inline, labelStyle: styleFuncOf(definitionLayouts.inline.labelStyle) }
+      ? { ...definitionLayouts.inline, labelStyle: getStyleFunc(definitionLayouts.inline.labelStyle) }
       : definitionLayouts.inline,
   };
 
@@ -44,16 +47,23 @@ export default (
   const layoutOptions = (options: LayoutOptions): MarkupLayoutOptions => {
     const layout = options.layout ?? definitionLayouts.default ?? 'stacked';
     const mergedOptions: Record<string, unknown> = { ...layouts[layout] };
-    const callOptions: Record<string, unknown> | undefined = options[`${layout}Options`];
 
-    if (callOptions) {
-      for (const key in callOptions) {
+    const layoutOptions: Record<string, unknown> | undefined = options[`${layout}Options`];
+    if (layoutOptions) {
+      for (const key in layoutOptions) {
         // An option the call leaves undefined keeps the configured one.
-        if (callOptions[key] === undefined) continue;
+        if (layoutOptions[key] === undefined) continue;
 
-        mergedOptions[key] = key === 'labelStyle' ? styleFuncOf(callOptions[key] as DocLogStyle) : callOptions[key];
+        mergedOptions[key] =
+          key === 'labelStyle'
+            ? getStyleFunc(layoutOptions[key] as DocLogStyle, options.palette, 'labelStyle')
+            : layoutOptions[key];
       }
     }
+
+    // A palette's label style takes priority over the layout's own.
+    if (options.palette && !mergedOptions.labelStyle)
+      mergedOptions.labelStyle = getStyleFunc(undefined, options.palette, 'labelStyle');
 
     return { layout, [`${layout}Options`]: mergedOptions };
   };
@@ -72,6 +82,7 @@ export default (
       stackedOptions,
       inlineOptions,
       style,
+      palette,
       spaceBefore,
       spaceAfter,
     }: DefinitionsOptions = {}
@@ -83,8 +94,8 @@ export default (
       indent,
       align: defaultAlign(align),
       marker,
-      style: styleFuncOf(style ?? 'default'),
-      ...layoutOptions({ layout, alignedOptions, stackedOptions, inlineOptions }),
+      style: getStyleFunc(style, palette),
+      ...layoutOptions({ layout, alignedOptions, stackedOptions, inlineOptions, palette }),
     });
     lines.push(block);
 

@@ -1,7 +1,7 @@
 import { NUMBER_STYLES } from '../../shellStyle/common/numberStyles';
 import { markup } from '../../shellStyle';
 import { makeToParams } from '../common/paramUtils';
-import type { TextAlign } from '../../shellStyle/types/markupTypes';
+import type { MakeListOptions } from '../../shellStyle/types/markupTypes';
 import config from '../configs/docLogConfig';
 import type { DocLogSettings, ListItem, ListItemParams, ListOptions, TopListItem } from '../types/docLogTypes';
 import type { DocLogFuncs } from './docLog';
@@ -16,7 +16,7 @@ const toItemParams = makeToParams<ListItemParams, 'text'>('text');
  */
 export default (
   { width, bulletListType, numberedListType, listIndents }: DocLogSettings,
-  { defaultAlign, startLines, endPrintLines }: DocLogFuncs
+  { getStyleFunc, defaultAlign, startLines, endPrintLines }: DocLogFuncs
 ) => {
   // Marker styles by level; reuse the configured sequence for deeper levels.
   const bullets = config.bulletListStyles[bulletListType];
@@ -29,8 +29,7 @@ export default (
     lines: string[],
     items: ListItem[],
     level: number,
-    numbered: boolean,
-    align: TextAlign | undefined,
+    levelOptions: Pick<MakeListOptions, 'numbered' | 'align' | 'style'>,
     baseIndent: number
   ) => {
     // Reuse the final configured indent for deeper levels; default all levels to zero.
@@ -44,7 +43,7 @@ export default (
     const finishLevel = () => {
       if (!textBag.length) return;
 
-      if (numbered) {
+      if (levelOptions.numbered) {
         const [numberType, numberMarker] = numberMarkers[(level - 1) % numberMarkers.length]!;
         let numberWidth = 0;
         let textCount = 0;
@@ -61,8 +60,7 @@ export default (
           ...markup.makeList(textBag, {
             width,
             indent,
-            align,
-            numbered,
+            ...levelOptions,
             startNumber: numberCount + 1,
             numberType,
             numberWidth,
@@ -77,7 +75,7 @@ export default (
           ...markup.makeList(textBag, {
             width,
             indent,
-            align,
+            ...levelOptions,
             marker: bullets[(level - 1) % bullets.length],
             asArray: true,
           })
@@ -95,7 +93,7 @@ export default (
 
       if (nestedItems?.length) {
         finishLevel();
-        traverseItemsAndPush(lines, nestedItems, level + 1, numbered, align, baseIndent);
+        traverseItemsAndPush(lines, nestedItems, level + 1, levelOptions, baseIndent);
       }
     }
 
@@ -105,9 +103,16 @@ export default (
   /**
    * Print a formatted list.
    */
-  return (items: TopListItem[], { numbered = false, indent = 0, align, spaceBefore, spaceAfter }: ListOptions = {}) => {
+  return (
+    items: TopListItem[],
+    { numbered = false, indent = 0, align, style, palette, spaceBefore, spaceAfter }: ListOptions = {}
+  ) => {
     const lines = startLines(spaceBefore);
-    const listAlign = defaultAlign(align);
+    const levelOptions = {
+      numbered,
+      align: defaultAlign(align),
+      style: style || palette ? getStyleFunc(style, palette) : undefined,
+    };
 
     const hasLevel = items.some(item => typeof item === 'object' && item.level !== undefined);
 
@@ -121,7 +126,7 @@ export default (
 
         if (level !== currLevel) {
           if (itemsBag.length) {
-            traverseItemsAndPush(lines, itemsBag, currLevel, numbered, listAlign, indent);
+            traverseItemsAndPush(lines, itemsBag, currLevel, levelOptions, indent);
             itemsBag = [];
           }
 
@@ -131,9 +136,9 @@ export default (
         itemsBag.push(item);
       }
 
-      traverseItemsAndPush(lines, itemsBag, currLevel, numbered, listAlign, indent);
+      traverseItemsAndPush(lines, itemsBag, currLevel, levelOptions, indent);
     } else {
-      traverseItemsAndPush(lines, items, 1, numbered, defaultAlign(align), indent);
+      traverseItemsAndPush(lines, items, 1, levelOptions, indent);
     }
 
     endPrintLines(lines, spaceAfter);

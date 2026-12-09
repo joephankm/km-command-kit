@@ -20,7 +20,7 @@ const titleOptions = makeToParams<TitleOptions, 'variant'>('variant');
  */
 export default (
   { width, titles }: DocLogSettings,
-  { defaultAlign, startLines, endPrintLines }: DocLogFuncs,
+  { getStyleFunc, defaultAlign, startLines, endPrintLines }: DocLogFuncs,
   divider: (options?: DividerOptions) => void
 ) => {
   // Track numbering independently for each title variant.
@@ -30,11 +30,14 @@ export default (
    * Print a formatted title.
    */
   return (text: string, variantOrOptions: TitleVariantOrOptions) => {
-    const { numbered, dividerBefore, underline, spaceBefore, indent, align, variant } = titleOptions(variantOrOptions);
+    const { numbered, dividerBefore, underline, spaceBefore, indent, align, variant, palette } =
+      titleOptions(variantOrOptions);
     const { style: titleStyle, numberMarker, underline: variantUnderline, lineFill } = titles?.[variant] ?? {};
+    // A palette's title style takes priority over the variant's own; a title takes no default style.
+    const titleStyleFunc = titleStyle || palette ? getStyleFunc(titleStyle, palette, 'titleStyle') : undefined;
 
-    // Print a requested divider as a separate block before the title.
-    if (dividerBefore) divider();
+    // Print a requested divider as a separate block before the title, in the title's palette.
+    if (dividerBefore) divider({ palette });
 
     const lines = startLines(spaceBefore);
 
@@ -48,12 +51,14 @@ export default (
 
     const block = markup.makeBlock(text, { width, indent, align: defaultAlign(align) });
 
-    lines.push(titleStyle ? markup.formatText(block, { style: titleStyle }) : block);
+    lines.push(markup.formatText(block, { style: titleStyleFunc }));
 
     // Keep a requested underline directly beneath the title text.
     if ((underline ?? variantUnderline) && width) {
       // TODO: draw with `drawBox`'s `line` once Split Draw Box makes it return the line.
-      lines.push(markup.formatText(markup.displayLine('', { width, fill: lineFill ?? '─' }), { style: titleStyle }));
+      lines.push(
+        markup.formatText(markup.displayLine('', { width, fill: lineFill ?? '─' }), { style: titleStyleFunc })
+      );
     }
 
     endPrintLines(lines);

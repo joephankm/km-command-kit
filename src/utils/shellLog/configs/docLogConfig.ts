@@ -18,7 +18,9 @@ const docLogSettings: DocLogSettings = {
   // width: 80,
   justifyContent: false,
   spacing: 1,
-  styles: {},
+  styles: {
+    // default: 'info',
+  },
   titles: {
     docTitle: { style: 'title' },
     title: { style: 'heading', numberMarker: ['upperRoman', '.'], underline: true },
@@ -51,6 +53,10 @@ const docLogSettings: DocLogSettings = {
       // gap: 1,
       // labelStyle: 'emphasize',
     },
+  },
+  palettes: {
+    error: { style: 'error' },
+    warn: { style: 'warn' },
   },
 };
 

@@ -25,3 +25,9 @@ export const NUMBERED_LIST_NUMBER_TYPES = [
   'upperAlpha',
   'upperRoman',
 ] as const satisfies readonly NumberStyleName[];
+
+/**
+ * How many levels each document log setting is merged over the configured one. A setting not
+ * listed is replaced whole.
+ */
+export const SETTINGS_MERGE_LEVELS = { styles: 1, titles: 1, definitionLayouts: 2, palettes: 2 } as const;

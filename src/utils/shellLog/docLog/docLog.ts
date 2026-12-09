@@ -2,7 +2,9 @@ import { markup } from '../../shellStyle';
 import { createStyleFuncMap, textStyleFunc } from '../../shellStyle/styleText/styleFuncByCode';
 import type { ShellTextStyle, TextAlign } from '../../shellStyle/types/markupTypes';
 import type { ShellStyleFunc } from '../../shellStyle/types/styleTypes';
+import { mergeSettings } from '../common/settingUtils';
 import config from '../configs/docLogConfig';
+import { SETTINGS_MERGE_LEVELS } from '../constants/docLogConstants';
 import buildBody from './buildBody';
 import buildColumns from './buildColumns';
 import buildDefinitions from './buildDefinitions';
@@ -10,70 +12,74 @@ import buildDivider from './buildDivider';
 import buildLine from './buildLine';
 import buildList from './buildList';
 import buildTitle from './buildTitle';
-import type { DocLogSettings, DocLogStyle } from '../types/docLogTypes';
-
-/**
- * Alignment resolution for a document block.
- */
-export type DefaultAlignFunc = (align: TextAlign | undefined) => TextAlign | undefined;
-
-/**
- * Leading spacing for a document block.
- */
-export type StartLinesFunc = (spaceBefore: number | undefined) => string[];
-
-/**
- * Trailing spacing and output for a document block.
- */
-export type EndPrintLinesFunc = (lines: string[], spaceAfter?: number) => void;
+import type { DocLogSettings, DocLogStyle, Palette, PaletteName } from '../types/docLogTypes';
 
 /**
  * Shared helpers used to create document log methods.
  */
 export type DocLogFuncs = {
   /**
-   * Style function for a named or custom style.
+   * Style function for a named or custom style, or for a palette's style when a palette is given.
    */
-  styleFuncOf: (style: DocLogStyle) => ShellStyleFunc | undefined;
+  getStyleFunc: (
+    style?: DocLogStyle,
+    palette?: PaletteName,
+    paletteStyle?: keyof Palette
+  ) => ShellStyleFunc | undefined;
+
   /**
    * Alignment resolved from block options and document settings.
    */
-  defaultAlign: DefaultAlignFunc;
+  defaultAlign: (align: TextAlign | undefined) => TextAlign | undefined;
+
   /**
    * Leading lines prepared for a block.
    */
-  startLines: StartLinesFunc;
+  startLines: (spaceBefore: number | undefined) => string[];
+
   /**
    * Trailing spacing and printed output for a block.
    */
-  endPrintLines: EndPrintLinesFunc;
+  endPrintLines: (lines: string[], spaceAfter?: number) => void;
 };
 
 /**
  * Create a document log with shared settings for its output methods.
  */
-const docLog = (options: Partial<DocLogSettings> = {}) => {
+const docLog = (logSettings: Partial<DocLogSettings> = {}) => {
   // Apply instance options over the configured settings.
-  const settings = { ...config.settings, ...options };
+  const settings = mergeSettings(config.settings, logSettings, SETTINGS_MERGE_LEVELS);
 
   const { justifyContent, spacing = 0 } = settings;
 
-  // Merge instance styles over configured styles and cache their formatter functions.
-  const styleFuncMap = createStyleFuncMap({ ...config.settings.styles, ...options.styles } as Record<
-    string,
-    ShellTextStyle
-  >);
+  // Cache the formatter function of every named style.
+  const styleFuncMap = createStyleFuncMap({ ...settings.styles } as Record<string, ShellTextStyle>);
+  console.log('styleFuncMap', styleFuncMap);
 
   /**
-   * Resolve a style for document text.
+   * Get the style function of a style, or of a palette's style when a palette is given.
    */
-  const styleFuncOf = (style: DocLogStyle): ShellStyleFunc | undefined =>
-    typeof style === 'string' && style in styleFuncMap ? styleFuncMap[style] : textStyleFunc(style as ShellTextStyle);
+  const getStyleFunc = (
+    style: DocLogStyle | undefined,
+    palette?: PaletteName,
+    paletteStyle?: keyof Palette
+  ): ShellStyleFunc | undefined => {
+    // A palette's style takes priority over the style given.
+    if (palette) {
+      style = settings.palettes[palette][paletteStyle ?? 'style'] ?? settings.palettes[palette].style;
+    } else if (!style) {
+      return styleFuncMap['default'];
+    }
+
+    if (typeof style === 'string' && style in styleFuncMap) return styleFuncMap[style];
+
+    return textStyleFunc(style as ShellTextStyle);
+  };
 
   /**
    * Resolve the alignment for a document block.
    */
-  const defaultAlign: DefaultAlignFunc = justifyContent ? align => align ?? 'justify' : align => align;
+  const defaultAlign: DocLogFuncs['defaultAlign'] = justifyContent ? align => align ?? 'justify' : align => align;
 
   // Track trailing spacing so it can be printed before the next block.
   let spaceAfterLast = false;
@@ -83,7 +89,7 @@ const docLog = (options: Partial<DocLogSettings> = {}) => {
    *
    * Use block-specific spacing when provided; otherwise use the document's configured spacing.
    */
-  const startLines: StartLinesFunc = spaceBefore => {
+  const startLines: DocLogFuncs['startLines'] = spaceBefore => {
     if (spaceAfterLast) {
       spaceAfterLast = false;
       return [];
@@ -96,7 +102,7 @@ const docLog = (options: Partial<DocLogSettings> = {}) => {
   /**
    * Print a document block with its requested trailing spacing.
    */
-  const endPrintLines: EndPrintLinesFunc = (lines, spaceAfter) => {
+  const endPrintLines: DocLogFuncs['endPrintLines'] = (lines, spaceAfter) => {
     if (spaceAfter) {
       spaceAfterLast = true;
       lines.push(markup.makeBlank(spaceAfter - 1));
@@ -106,7 +112,7 @@ const docLog = (options: Partial<DocLogSettings> = {}) => {
   };
 
   // Helpers shared with each method builder.
-  const docFunctions: DocLogFuncs = { styleFuncOf, defaultAlign, startLines, endPrintLines };
+  const docFunctions: DocLogFuncs = { getStyleFunc, defaultAlign, startLines, endPrintLines };
 
   const divider = buildDivider(settings, docFunctions);
 
