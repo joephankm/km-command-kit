@@ -54,7 +54,6 @@ const docLog = (logSettings: Partial<DocLogSettings> = {}) => {
 
   // Cache the formatter function of every named style.
   const styleFuncMap = createStyleFuncMap({ ...settings.styles } as Record<string, ShellTextStyle>);
-  console.log('styleFuncMap', styleFuncMap);
 
   /**
    * Get the style function of a style, or of a palette's style when a palette is given.

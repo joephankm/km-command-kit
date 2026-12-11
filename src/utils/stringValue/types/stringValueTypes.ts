@@ -9,6 +9,11 @@ export type StrValueType = 'string' | 'number' | 'boolean';
 export type StrValueBooleanForm = 'trueFalse' | 'oneZero' | 'yesNo' | 'tF' | 'yN';
 
 /**
+ * Accepted string forms of multiple values.
+ */
+export type StrValueArrayForm = 'separator' | 'json';
+
+/**
  * Names of the built-in string validation patterns.
  */
 export type StrValuePatternPreset = 'email' | 'phone';
@@ -153,9 +158,26 @@ export type StrValueParsedOptions = {
 }[StrValueType];
 
 /**
- * General options shared by values parsed through `makeStringValue`.
+ * Definition shared by every value a `makeStringValue` util parses.
  */
-export type StrValueGeneralOptions = Record<string, never>;
+export type StrValueDefinition = {
+  /**
+   * Whether a multiple value can be given as an array of items, used without being split.
+   */
+  allowArray?: boolean;
+  /**
+   * String form a multiple value given as one string is read in.
+   *
+   * @default `'separator'`
+   */
+  arrayForm?: StrValueArrayForm;
+  /**
+   * Separator between the items of a multiple value in the `'separator'` form.
+   *
+   * @default `','`
+   */
+  arraySeparator?: string;
+};
 
 /**
  * Result type for one parsed item.
@@ -187,6 +209,15 @@ export type StrValueParsed<O extends StrValueParsedOptions> =
 export type StrValueTypedOptions<O extends StrValueParsedOptions> = O & {
   default?: O extends { multiple: true } ? readonly StrValueParsedItem<O>[] : StrValueParsedItem<O>;
 };
+
+/**
+ * Input of one value, as a string, or as an array of items for a multiple value when the
+ * definition allows arrays.
+ */
+export type StrValueInput<D extends StrValueDefinition, O extends StrValueParsedOptions> =
+  | string
+  | (D extends { allowArray: true } ? (O extends { multiple: true } ? readonly string[] : never) : never)
+  | undefined;
 
 /**
  * Per-key options for parsing an object of string values.

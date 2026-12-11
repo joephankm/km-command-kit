@@ -24,6 +24,10 @@ type PrintGroupedListOptions<D, I extends Record<string, unknown>> = {
   labelField?: string | string[] | ((items: I[]) => string | string[]);
   /** The field each item's content is read from. */
   contentField?: string;
+  /** Whether the definitions are printed for an error, in the error styles. */
+  isError?: boolean;
+  /** The names of the definitions to print, every one of them when not given. */
+  include?: string[];
 };
 
 /**
@@ -39,6 +43,24 @@ type HandleItemsOptions = {
   labelField?: string;
   /** The field each labeled item's content is read from. */
   contentField?: string;
+  /** Whether the items are printed for an error, in the error styles. */
+  isError?: boolean;
+};
+
+/**
+ * The options of printing one section.
+ */
+type SectionLogOptions = {
+  /** Whether the section is printed for an error, in the error styles. */
+  isError?: boolean;
+};
+
+/**
+ * The options of printing a section of definitions, which also choose the definitions it prints.
+ */
+type DefSectionLogOptions = SectionLogOptions & {
+  /** The names of the definitions to print, every one of them when not given. */
+  include?: string[];
 };
 
 /**
@@ -59,26 +81,29 @@ export default ({
   /**
    * Print one item, a list of plain items, or a list of labeled items.
    */
-  const handleItemList = (data: ItemListData, { title, section, labelField, contentField }: HandleItemsOptions) => {
+  const handleItemList = (
+    data: ItemListData,
+    { title, section, labelField, contentField, isError }: HandleItemsOptions
+  ) => {
     if (!data?.length) return;
 
     const [singleTitle, pluralTitle] = typeof title === 'string' ? [title, title] : title;
 
     // A single item sits on the title's line.
     if (typeof data === 'string') {
-      printItem({ title: singleTitle, content: data }, { section, layout: 'descriptionInline' });
+      printItem({ title: singleTitle, content: data }, { section, layout: 'descriptionInline', isError });
       return;
     }
 
     // Plain items have no label, so they are printed as a plain list.
     if (typeof data[0] === 'string') {
-      printPlainList({ title: pluralTitle, items: data as string[] }, { section });
+      printPlainList({ title: pluralTitle, items: data as string[] }, { section, isError });
       return;
     }
 
     printList(
       { title: pluralTitle, items: data as Record<string, unknown>[] },
-      { section, layout: 'definitionList', labelField, contentField }
+      { section, layout: 'definitionList', labelField, contentField, isError }
     );
   };
 
@@ -101,21 +126,38 @@ export default ({
    */
   const handleColumnList = <D, I extends Record<string, unknown>>(
     data: GroupedOrFlat<D> | undefined,
-    { title, section, mapItem, labelField = 'name', contentField = 'description' }: PrintGroupedListOptions<D, I>
+    {
+      title,
+      section,
+      mapItem,
+      labelField = 'name',
+      contentField = 'description',
+      isError,
+      include,
+    }: PrintGroupedListOptions<D, I>
   ) => {
     if (!data) return;
 
-    const toItems = (defs: Record<string, D>) => Object.entries(defs).map(([name, def]) => mapItem(name, def));
+    const toItems = (defs: Record<string, D>) =>
+      Object.keys(defs).reduce<I[]>((items, name) => {
+        if (!include || include.includes(name)) {
+          items.push(mapItem(name, defs[name]!));
+        }
+
+        return items;
+      }, []);
+
     const groups = Array.isArray(data)
       ? (data as DefGroup<D>[]).map(group => ({ title: group.title, items: toItems(group.items) }))
       : [{ title, items: toItems(data as Record<string, D>) }];
+
     // A picker of the label fields is given every group's items at once, so all groups share them.
     if (typeof labelField === 'function') {
       labelField = labelField(groups.flatMap(group => group.items));
     }
 
     for (const group of groups) {
-      printList(group, { section, layout: sections[section]?.layout, labelField, contentField });
+      printList(group, { section, layout: sections[section]?.layout, labelField, contentField, isError });
     }
   };
 
@@ -123,39 +165,40 @@ export default ({
     /**
      * Print the Description section, describing what the command does.
      */
-    description: () =>
+    description: ({ isError }: SectionLogOptions = {}) =>
       printItem(
         { title: 'Description', content: description },
-        { section: 'description', layout: sections.description?.layout }
+        { section: 'description', layout: sections.description?.layout, isError }
       ),
 
     /**
      * Print the Usages section, listing the forms of a call to the command.
      */
-    usages: () => {
+    usages: ({ isError }: SectionLogOptions = {}) => {
       // With no usages, the command is the usage, with placeholders for what it takes.
       const fullUsages =
         command && !usages
           ? [command, args && '[ARGUMENTS]', options && '[OPTIONS]'].filter(Boolean).join(' ')
           : joinCommand(usages, 'usage');
 
-      handleItemList(fullUsages, { title: ['Usage', 'Usages'], section: 'usages', contentField: 'usage' });
+      handleItemList(fullUsages, { title: ['Usage', 'Usages'], section: 'usages', contentField: 'usage', isError });
     },
 
     /**
      * Print the Examples section, listing sample calls to the command.
      */
-    examples: () =>
+    examples: ({ isError }: SectionLogOptions = {}) =>
       handleItemList(joinCommand(examples, 'example'), {
         title: ['Example', 'Examples'],
         section: 'examples',
         contentField: 'example',
+        isError,
       }),
 
     /**
      * Print the Options section, listing each option with its short name and description.
      */
-    options: () =>
+    options: ({ isError, include }: DefSectionLogOptions = {}) =>
       handleColumnList(options, {
         title: 'Options',
         section: 'options',
@@ -165,25 +208,29 @@ export default ({
           description: def.description,
         }),
         labelField: items => (items.some(item => item.short) ? ['short', 'name'] : 'name'),
+        isError,
+        include,
       }),
 
     /**
      * Print the Arguments section, listing each argument with its description.
      */
-    arguments: () =>
+    arguments: ({ isError, include }: DefSectionLogOptions = {}) =>
       handleColumnList(args, {
         title: 'Arguments',
         section: 'arguments',
         mapItem: (name, def) => ({ name: `<${name}>`, description: def.description }),
+        isError,
+        include,
       }),
 
     /**
      * Print the Definitions section, showing each block the command defines under its label.
      */
-    definitions: () => {
+    definitions: ({ isError }: SectionLogOptions = {}) => {
       // Every block is a definition block of its own.
       for (const { label, content } of definitions ?? []) {
-        printItem({ title: label, content }, { section: 'definitions', layout: 'descriptionBlock' });
+        printItem({ title: label, content }, { section: 'definitions', layout: 'descriptionBlock', isError });
       }
     },
   };

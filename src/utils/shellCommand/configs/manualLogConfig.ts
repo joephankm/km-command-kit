@@ -1,4 +1,5 @@
 import type {
+  CmdManualErrorMessages,
   CmdManualLayouts,
   CmdManualSections,
   CmdManualSettings,
@@ -9,10 +10,12 @@ import type {
  * The settings every manual log starts from, before the options given to it override any of them.
  */
 const manualLogSettings: CmdManualSettings = {
-  spacing: 2,
+  spacing: 1,
   titleStyle: 'heading',
   labelStyle: 'label',
   contentIndent: 2,
+  errorStyle: 'error',
+  errorHintPalette: { style: ['red'] },
 };
 
 /**
@@ -78,9 +81,19 @@ const manualLogSections: CmdManualSections = {
   },
 };
 
+/**
+ * The error message shown when the error gives none, keyed by the kinds of input that failed.
+ */
+const manualLogErrorMessages: CmdManualErrorMessages = {
+  options: 'Some options are not valid',
+  arguments: 'Some arguments are not valid',
+  options_arguments: 'Some options and arguments are not valid',
+};
+
 export default {
   settings: manualLogSettings,
   template: manualLogTemplate,
   layouts: manualLogLayouts,
   sections: manualLogSections,
+  errorMessages: manualLogErrorMessages,
 };

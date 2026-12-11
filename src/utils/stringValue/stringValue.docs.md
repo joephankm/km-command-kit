@@ -3,8 +3,8 @@ name: stringValue
 description:
   Validate string inputs with per-value options and parse them into strings, numbers, booleans, or arrays.
 labels: ['string', 'value', 'parse', 'validate', 'env', 'url', 'input', 'argument']
-version: 1.0.0
-updated: 2026-12-03
+version: 1.0.1
+updated: 2026-12-11
 ---
 
 # String Value

@@ -1,5 +1,5 @@
-import type { StrValueCommonOptions, StrValueDriver } from '../types/stringValueTypes';
-import { splitArray } from '../common/array';
+import type { StrValueCommonOptions, StrValueDefinition, StrValueDriver } from '../types/stringValueTypes';
+import { parseArray } from '../common/array';
 import { validateMultipleRequired, validateRequired } from '../common/required';
 
 /**
@@ -22,23 +22,31 @@ type ParsedItem<O extends StrValueCommonOptions, T> = IsRequired<O, IsMultiple<O
  *
  * Supports:
  * - Required values and fallbacks.
- * - Single values or comma-separated items with count checks.
+ * - Single values or items in an array form, with count checks.
  * - Per-item validation, parsing, and combined validation errors.
  */
 export const handleStringValue = <O extends StrValueCommonOptions, T = string>(
-  value: string | undefined,
+  value: string | readonly string[] | undefined,
   options: O,
+  definition: StrValueDefinition,
   { validate, parse }: StrValueDriver<NoInfer<O>, T>
 ): ParsedItem<O, T> => {
   type Return = ParsedItem<O, T>;
 
-  const val = value?.trim();
+  // An array is taken only as the items of a multiple value, when the definition allows arrays.
+  if (Array.isArray(value) && !(definition.allowArray && options.multiple)) {
+    return new Error('The value must be a string, not an array');
+  }
+
+  const val = typeof value === 'string' ? value.trim() : value?.map(item => item.trim());
   const [valid, result] = validateRequired(val, options);
 
   if (!valid) return result as Return;
 
   if (options.multiple) {
-    const values = splitArray(val!);
+    const values = typeof val === 'string' ? parseArray(val, definition) : val!;
+    if (values instanceof Error) return values;
+
     const [countValid, countError] = validateMultipleRequired(values, options);
 
     if (!countValid) return countError;
@@ -68,9 +76,9 @@ export const handleStringValue = <O extends StrValueCommonOptions, T = string>(
   }
 
   if (validate) {
-    const checked = validate(val!, options);
+    const checked = validate(val as string, options);
     if (checked !== true) return checked;
   }
 
-  return (parse ? parse(val!, options) : (val! as T)) as Return;
+  return (parse ? parse(val as string, options) : (val as T)) as Return;
 };

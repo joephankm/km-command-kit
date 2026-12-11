@@ -2,10 +2,11 @@
  * Validate the presence of a single value.
  */
 export const validateRequired = <D = undefined>(
-  value: string | undefined,
+  value: string | readonly string[] | undefined,
   options: { required?: boolean; default?: D }
 ): [valid: true] | [valid: false, result: Error | D | undefined] => {
-  if (value) {
+  // An empty array is missing, the same as an empty string.
+  if (value?.length) {
     return [true];
   }
 

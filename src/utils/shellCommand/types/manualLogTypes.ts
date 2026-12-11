@@ -1,7 +1,8 @@
-import type { DocLogStyle } from '../../shellLog/types/docLogTypes';
+import type { DocLogStyle, Palette } from '../../shellLog/types/docLogTypes';
 import type {
   InlineDefinitionOptions,
   MakeListOptions,
+  ShellTextStyle,
   StackedDefinitionOptions,
 } from '../../shellStyle/types/markupTypes';
 import type { CmdArgumentDef, CmdOptionDef, GroupedOrFlat } from './parseCommandTypes';
@@ -25,6 +26,34 @@ export type CmdManualBlockDef = {
   /** What the block shows. */
   content: string;
 };
+
+/**
+ * What went wrong in a call to the command, for the Error section.
+ */
+export type CmdManualError = {
+  /** The error message. */
+  message?: string;
+  /** The error of each option that failed, keyed by its long name. */
+  options?: Record<string, Error>;
+  /** The error of each argument that failed, keyed by its name. */
+  arguments?: Record<string, Error>;
+};
+
+/**
+ * The kinds of input that can fail, each a key of `CmdManualError` apart from `message`.
+ */
+export type CmdManualErrorKind = Exclude<keyof CmdManualError, 'message'>;
+
+/**
+ * The key of an error message, one kind of input or two different kinds joined with `_`.
+ */
+export type CmdManualErrorMessageKey =
+  CmdManualErrorKind | { [K in CmdManualErrorKind]: `${K}_${Exclude<CmdManualErrorKind, K>}` }[CmdManualErrorKind];
+
+/**
+ * The error message shown for each kind of input that failed, or for two kinds failing together.
+ */
+export type CmdManualErrorMessages = Partial<Record<CmdManualErrorMessageKey, string>>;
 
 /**
  * The full definition of a command's manual.
@@ -92,15 +121,26 @@ export type CmdManualLogOptions = {
 };
 
 /**
+ * The options of the error manual, the styles its message and hint are displayed in.
+ */
+export type CmdManualErrorOptions = {
+  /** The style the error message is displayed in. */
+  errorStyle?: ShellTextStyle;
+  /** The palette the hint is displayed in, the sections shown with the error message. */
+  errorHintPalette?: Palette;
+};
+
+/**
  * The core settings of a manual log: the spacing between its sections, and the styles and content
  * indent every section starts from.
  */
-export type CmdManualSettings = CmdManualLogOptions & {
-  /** The blank lines between sections. Defaults to `1`. */
-  spacing?: number;
-  /** The columns content is pushed right past its title, in every layout that takes one. */
-  contentIndent?: number;
-};
+export type CmdManualSettings = CmdManualLogOptions &
+  CmdManualErrorOptions & {
+    /** The blank lines between sections. Defaults to `1`. */
+    spacing?: number;
+    /** The columns content is pushed right past its title, in every layout that takes one. */
+    contentIndent?: number;
+  };
 
 /**
  * The options of one manual section, overriding the settings of the same name. A section with a

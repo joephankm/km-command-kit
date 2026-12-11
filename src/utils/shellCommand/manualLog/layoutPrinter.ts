@@ -1,5 +1,5 @@
 import { docLog } from '../../shellLog';
-import type { DocLogStyle } from '../../shellLog/types/docLogTypes';
+import type { DocLogSettings, DocLogStyle } from '../../shellLog/types/docLogTypes';
 import type { DefinitionItem, ShellTextStyle } from '../../shellStyle/types/markupTypes';
 import type {
   CmdManualLayoutName,
@@ -50,6 +50,8 @@ type PrintItemOptions = {
   section: Exclude<CmdManualSectionName, 'error'>;
   /** The layout the item is printed in. */
   layout?: 'plainText' | 'descriptionBlock' | 'descriptionInline';
+  /** Whether the item is printed for an error, in the error styles. */
+  isError?: boolean;
 };
 
 /**
@@ -69,6 +71,8 @@ type PrintListOptions = {
   labelField?: string | string[];
   /** The field each item's content is read from. Defaults to `content`. */
   contentField?: string;
+  /** Whether the list is printed for an error, in the error styles. */
+  isError?: boolean;
 };
 
 /**
@@ -77,15 +81,21 @@ type PrintListOptions = {
 type ManualPlainList = { title: string; items: string[] };
 
 /**
- * The options of printing a plain list: the section it belongs to.
+ * The options of printing a plain list: the section it belongs to, and whether it is for an error.
  */
-type PrintPlainListOptions = Pick<PrintListOptions, 'section'>;
+type PrintPlainListOptions = Pick<PrintListOptions, 'section' | 'isError'>;
 
 /**
  * Create the layout printers of a manual log.
  */
 const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => {
-  const doc = docLog({ spacing: settings.spacing });
+  // With no hint palette, the hint is printed in the error message's style.
+  const { errorStyle = 'error', errorHintPalette = { style: errorStyle } } = settings;
+
+  const doc = docLog({
+    spacing: settings.spacing,
+    palettes: { error: errorHintPalette } as DocLogSettings['palettes'],
+  });
 
   /**
    * Get the styles of a section displayed in a layout.
@@ -128,10 +138,12 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
     /**
      * Print one item in a single-item layout.
      */
-    printItem: ({ title, content }: ManualItem, { section, layout = 'plainText' }: PrintItemOptions) => {
+    printItem: ({ title, content }: ManualItem, { section, layout = 'plainText', isError }: PrintItemOptions) => {
       if (!content) return;
 
       const { titleStyle, style } = getSectionStyles(section, layout);
+      // Under an error, the `error` palette takes priority over the section's styles.
+      const palette = isError ? 'error' : undefined;
 
       switch (layout) {
         case 'descriptionBlock': {
@@ -142,6 +154,7 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
             layout: 'stacked',
             stackedOptions: { labelStyle: titleStyle as ShellTextStyle | undefined, contentIndent },
             style,
+            palette,
           });
           break;
         }
@@ -153,12 +166,13 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
             layout: 'inline',
             inlineOptions: { labelStyle: titleStyle as ShellTextStyle | undefined, separator, gap },
             style,
+            palette,
           });
           break;
         }
 
         default:
-          doc.body(content, { style });
+          doc.body(content, { style, palette });
       }
     },
 
@@ -167,14 +181,16 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
      */
     printList: (
       { title, items }: ManualList,
-      { section, layout = 'columnList', labelField = 'label', contentField = 'content' }: PrintListOptions
+      { section, layout = 'columnList', labelField = 'label', contentField = 'content', isError }: PrintListOptions
     ) => {
       if (!items?.length) return;
 
       const { titleStyle, style, labelStyle } = getSectionStyles(section, layout);
+      // Under an error, the `error` palette takes priority over the section's styles.
+      const palette = isError ? 'error' : undefined;
       const labelFields = Array.isArray(labelField) ? labelField : [labelField];
 
-      doc.line(title, { style: titleStyle, spaceBefore: settings.spacing });
+      doc.line(title, { style: titleStyle, palette, spaceBefore: settings.spacing });
 
       switch (layout) {
         case 'columnList': {
@@ -193,7 +209,7 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
               ...labelFields.map(field => (item[field] as string | undefined) ?? null),
               (item[contentField] as string | undefined) ?? null,
             ]),
-            { indent: contentIndent, style: columnStyles, spaceBefore: 0 }
+            { indent: contentIndent, style: columnStyles, palette, spaceBefore: 0 }
           );
           break;
         }
@@ -223,6 +239,7 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
             indent: contentIndent,
             stackedOptions: { labelStyle: labelStyle as ShellTextStyle | undefined, contentIndent: descriptionIndent },
             style,
+            palette,
             spaceBefore: 0,
           });
           break;
@@ -233,13 +250,15 @@ const layoutPrinter = ({ settings, sections, layouts }: LayoutPrinterParams) => 
     /**
      * Print a list of plain items, each on its own line.
      */
-    printPlainList: ({ title, items }: ManualPlainList, { section }: PrintPlainListOptions) => {
+    printPlainList: ({ title, items }: ManualPlainList, { section, isError }: PrintPlainListOptions) => {
       if (!items?.length) return;
 
-      const { titleStyle } = getSectionStyles(section, 'itemList');
+      const { titleStyle, style } = getSectionStyles(section, 'itemList');
+      // Under an error, the `error` palette takes priority over the section's styles.
+      const palette = isError ? 'error' : undefined;
 
-      doc.line(title, { style: titleStyle, spaceBefore: settings.spacing });
-      doc.list(items, { spaceBefore: 0 });
+      doc.line(title, { style: titleStyle, palette, spaceBefore: settings.spacing });
+      doc.list(items, { style, palette, spaceBefore: 0 });
     },
   };
 };

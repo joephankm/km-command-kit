@@ -56,7 +56,7 @@ information.
 | `1.2.1` | Add Rich Text Formatting  | 🟦 Implemented | Provide capabilities for displaying structured text in the terminal, such as lists and indents. |
 | `1.2.2` | Add Command Parsing       | 🟦 Implemented | Provide a function that reads a command's arguments and options and returns them structured.    |
 | `1.2.3` | Add Command Manual        | 🟦 Implemented | Provide usage text for a command, shown on a help request and when a call is rejected.          |
-| `1.2.4` | Add Command Validation    | 🔵 Started     | Check a call against what the command accepts, and reject it with the manual when it does not.  |
+| `1.2.4` | Add Command Validation    | 🟢 Usable      | Check a call against what the command accepts, and reject it with the manual when it does not.  |
 | `1.2.5` | Add Command Runner        | 🟡 Planned     | Call the matching function in a command file from the input, so a small handler needs no file.  |
 
 **🎯 Phase 3 — Build Environment Configuration**

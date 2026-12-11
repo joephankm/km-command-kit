@@ -8,7 +8,9 @@ import stringDriver from './values/string';
 // TYPES
 import type {
   StrValueCommonOptions,
+  StrValueDefinition,
   StrValueDriver,
+  StrValueInput,
   StrValueObjectOptions,
   StrValueParsed,
   StrValueParseObjectResult,
@@ -31,24 +33,26 @@ const DRIVERS: Record<StrValueType, StrValueDriver<StrValueCommonOptions, unknow
 /**
  * Init util.
  */
-export default () => {
+export default <const Def extends StrValueDefinition = StrValueDefinition>(definition: Def = {} as Def) => {
   /**
    * Parse a string according to its value options.
    */
   const parseValue = <const O extends StrValueParsedOptions>(
-    value: string | undefined,
+    value: StrValueInput<Def, O>,
     options: StrValueTypedOptions<O>
   ): StrValueParsed<O> | Error =>
-    handleStringValue(value, options, DRIVERS[options.type ?? 'string']) as StrValueParsed<O> | Error;
+    handleStringValue(value, options, definition, DRIVERS[options.type ?? 'string']) as StrValueParsed<O> | Error;
 
   /**
    * Validate a string without parsing it.
    */
   const validateValue = <const O extends StrValueParsedOptions>(
-    value: string | undefined,
+    value: StrValueInput<Def, O>,
     options: StrValueTypedOptions<O>
   ): StrValueValidateResult => {
-    const result = handleStringValue(value, options, { validate: DRIVERS[options.type ?? 'string'].validate });
+    const result = handleStringValue(value, options, definition, {
+      validate: DRIVERS[options.type ?? 'string'].validate,
+    });
 
     // A missing value passes when it is not required.
     return result instanceof Error ? { valid: false, error: result } : { valid: true };
@@ -58,7 +62,7 @@ export default () => {
    * Parse an object of string inputs using per-key options.
    */
   const parseObject = <const D extends Record<string, StrValueParsedOptions>>(
-    values: Partial<Record<keyof D, string>>,
+    values: { [K in keyof D]?: StrValueInput<Def, D[K]> },
     options: D & StrValueObjectOptions<D>
   ): StrValueParseObjectResult<D> => {
     const parsedValues = {} as StrValueParsedObject<D>;

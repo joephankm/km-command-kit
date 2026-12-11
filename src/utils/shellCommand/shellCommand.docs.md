@@ -4,8 +4,8 @@ description:
   Command handling — reads the options and arguments a command was called with from `process.argv`, prints its help
   manual on `--help`, and tells how the current run was launched.
 labels: ['shell', 'terminal', 'command', 'argv', 'parse', 'manual', 'meta']
-version: 1.0.0
-updated: 2026-11-02
+version: 1.1.0
+updated: 2026-12-11
 ---
 
 # Shell Command

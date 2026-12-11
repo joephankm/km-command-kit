@@ -1,24 +1,28 @@
-import { docLog } from '@/utils/shellLog';
+import parseCommand from '@/utils/shellCommand/parseCommand/parseCommand';
 
-// Checks `list` passes its style to `makeList`, so the markers and text are styled and the indents
-// are not.
+// Checks what a command prints when its options or arguments fail validation, and that a valid
+// input and `--help` still work. Run it with each input below:
+// - `pnpm smoke`                                   `--name` and `<image>` are missing
+// - `pnpm smoke --name joe`                        only `<image>` is missing
+// - `pnpm smoke --name joe app a x`                one of `<tags>` is not one of its values
+// - `pnpm smoke --name joe app a b --verbose`      valid, prints the parsed options and arguments
+// - `pnpm smoke --name joe app`                    valid, `<tags>` has no items
+// - `pnpm smoke --help`                            prints the manual
 
-const doc = docLog({ width: 40, styles: { note: ['italic', 'cyan'] } });
+const result = parseCommand({
+  options: {
+    name: { type: 'string', short: 'n', required: true, description: 'The name of the build' },
+    verbose: { type: 'boolean', short: 'v', description: 'Print every step' },
+  },
+  args: {
+    image: { type: 'string', required: true, description: 'The image to build' },
+    tags: { type: 'string', fromPosition: 1, oneOf: ['a', 'b'], description: 'The tags, each `a` or `b`' },
+  },
+  manual: {
+    description: 'Build an image.',
+    usages: '--name <name> <image> [<tags>...]',
+    examples: ['--name joe app', '--name joe app a b'],
+  },
+});
 
-const items = [
-  'Check that the working tree is clean',
-  { text: 'Build the project', items: ['Compile the sources', 'Bundle the output'] },
-  'Upload',
-];
-
-console.log('--- no options');
-doc.list(items);
-
-console.log('--- style only');
-doc.list(items, { style: 'note' });
-
-console.log('--- error palette, numbered');
-doc.list(items, { palette: 'error', numbered: true });
-
-console.log('--- resumed at level 2, the warn palette');
-doc.list([{ text: 'Pick a zone', level: 2 }], { palette: 'warn' });
+console.log(result.options, result.args);

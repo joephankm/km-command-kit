@@ -1,7 +1,7 @@
 /**
  * Make a getter of a single value, created only when it is first needed.
  */
-export const lazeCreate = <Value>(creator: () => Value): (() => Value) => {
+export const lazyCreate = <Value>(creator: () => Value): (() => Value) => {
   let isCreated = false;
   let value: Value;
 
